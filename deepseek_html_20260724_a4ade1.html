@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>安徽各市未来一周天气预报</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&display=swap" rel="stylesheet" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #080b17;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        .app-container {
+            position: relative;
+            width: 1080px;
+            height: 1920px;
+            flex-shrink: 0;
+            background: radial-gradient(ellipse at 30% 20%, #1a2245, #0a0e1a 80%);
+            border-radius: 48px;
+            box-shadow: 0 40px 120px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 18px 24px 12px;
+            color: #ffffff;
+        }
+        @media (max-width: 1080px) {
+            .app-container {
+                width: 100vw;
+                height: calc(100vw * 1920 / 1080);
+                max-height: 100vh;
+                max-width: calc(100vh * 1080 / 1920);
+                border-radius: 0;
+                padding: 1.6vw 2.2vw 1vw;
+            }
+        }
+        @media (max-height: 1920px) and (min-width: 1080px) {
+            .app-container {
+                height: 100vh;
+                width: calc(100vh * 1080 / 1920);
+                max-width: 1080px;
+                border-radius: 0;
+                padding: 1vh 1.8vh 0.8vh;
+            }
+        }
+        .bg-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            pointer-events: none;
+            opacity: 0.2;
+            z-index: 0;
+        }
+        .bg-orb--1 {
+            width: 600px;
+            height: 600px;
+            background: #3d4f8a;
+            top: -200px;
+            right: -200px;
+        }
+        .bg-orb--2 {
+            width: 500px;
+            height: 500px;
+            background: #2d4b7c;
+            bottom: -150px;
+            left: -200px;
+        }
+        .content {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            margin-bottom: 6px;
+        }
+        .header-left {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+        }
+        .header-left h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            background: linear-gradient(135deg, #f0f4ff, #9bb6ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header-left .badge {
+            font-size: 12px;
+            font-weight: 400;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 12px;
+            border-radius: 20px;
+            color: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 30px;
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+        .header-btn:hover {
+            background: rgba(255, 255, 255, 0.10);
+            color: #fff;
+        }
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.25);
+            letter-spacing: 0.3px;
+            padding: 0 2px;
+            margin-bottom: 2px;
+        }
+        .status-bar .update-time {
+            color: rgba(255, 255, 255, 0.2);
+        }
+        .status-bar .city-count {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 1px 10px;
+            border-radius: 12px;
+            font-size: 10px;
+        }
+        /* 免责声明 */
+        .disclaimer {
+            flex-shrink: 0;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.15);
+            text-align: center;
+            padding: 2px 0 4px 0;
+            letter-spacing: 0.3px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            margin-bottom: 6px;
+        }
+
+        /* 表格 */
+        .city-grid {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .header-row {
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+            padding: 0 6px 0 8px;
+            gap: 2px;
+            margin-bottom: 2px;
+        }
+        .header-row .city-name-placeholder {
+            flex: 0 0 72px;
+            font-size: 12px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.15);
+            text-align: center;
+        }
+        .header-row .days-row {
+            flex: 1;
+            display: flex;
+            gap: 2px;
+            justify-content: space-between;
+        }
+        .header-row .day-header {
+            flex: 1;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 4px;
+            padding: 2px 0;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+        }
+        .header-row .day-header.today-header {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .city-row {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-height: 0;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+            padding: 2px 6px 2px 8px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            transition: background 0.15s;
+            gap: 2px;
+        }
+        .city-row:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .city-name {
+            flex: 0 0 72px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #fff;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .days-row {
+            display: flex;
+            flex: 1;
+            gap: 2px;
+            justify-content: space-between;
+            min-width: 0;
+        }
+        .day-cell {
+            flex: 1;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 4px;
+            padding: 2px 0;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            font-size: 11px;
+        }
+        .day-cell.today {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+        .day-cell .day-icon {
+            font-size: 18px;
+            line-height: 1.2;
+        }
+        .day-cell .temps {
+            font-size: 12px;
+            font-weight: 500;
+            display: flex;
+            gap: 3px;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.2;
+        }
+        .day-cell .temps .low {
+            color: rgba(255, 255, 255, 0.25);
+        }
+        .day-cell .desc {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.45);
+            line-height: 1.1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        /* 加载 & 错误 */
+        .loading-spinner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            flex-direction: column;
+            gap: 12px;
+            color: rgba(255, 255, 255, 0.15);
+            font-size: 14px;
+        }
+        .loading-spinner .spinner {
+            width: 36px;
+            height: 36px;
+            border: 3px solid rgba(255, 255, 255, 0.05);
+            border-top-color: rgba(255, 255, 255, 0.25);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .error-msg {
+            background: rgba(255, 70, 70, 0.06);
+            border: 1px solid rgba(255, 70, 70, 0.1);
+            border-radius: 12px;
+            padding: 14px 20px;
+            color: rgba(255, 200, 200, 0.6);
+            text-align: center;
+            font-size: 13px;
+            margin: 10px 0;
+            width: 100%;
+        }
+        .error-msg button {
+            background: rgba(255, 255, 255, 0.06);
+            border: none;
+            color: #fff;
+            padding: 4px 16px;
+            border-radius: 30px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-top: 6px;
+            font-family: inherit;
+            transition: background 0.2s;
+        }
+        .error-msg button:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        /* 设置弹窗（保留） */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(20px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            border-radius: 48px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-box {
+            background: rgba(20, 25, 50, 0.92);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 28px;
+            padding: 28px 24px 24px;
+            max-width: 460px;
+            width: 100%;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
+            transform: scale(0.94) translateY(10px);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+            opacity: 0;
+        }
+        .modal-overlay.active .modal-box {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+        .modal-box h2 {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            background: linear-gradient(135deg, #fff, #b0c8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .modal-box p {
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 13px;
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+        .modal-box p a {
+            color: #8ab4ff;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(138, 180, 255, 0.15);
+        }
+        .modal-box label {
+            display: block;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.3);
+            margin-bottom: 3px;
+        }
+        .modal-box input[type="text"] {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.03);
+            color: #fff;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .modal-box input[type="text"]:focus {
+            border-color: rgba(138, 180, 255, 0.2);
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+        .modal-actions button {
+            flex: 1;
+            padding: 10px 0;
+            border-radius: 30px;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .modal-actions .btn-primary {
+            background: linear-gradient(135deg, #4a7cf7, #6b4fbf);
+            color: #fff;
+            box-shadow: 0 6px 20px rgba(74, 124, 247, 0.15);
+        }
+        .modal-actions .btn-primary:hover {
+            transform: scale(1.02);
+        }
+        .modal-actions .btn-secondary {
+            background: rgba(255, 255, 255, 0.04);
+            color: rgba(255, 255, 255, 0.4);
+        }
+        .modal-actions .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+        }
+
+        @media (max-width: 600px) {
+            .header-left h1 { font-size: 4vw; }
+            .header-left .badge { font-size: 2vw; padding: 0.2vw 1.6vw; }
+            .header-btn { width: 5.6vw; height: 5.6vw; font-size: 2.8vw; }
+            .status-bar { font-size: 1.8vw; }
+            .disclaimer { font-size: 1.6vw; }
+            .city-name { flex: 0 0 12vw; font-size: 2.6vw; }
+            .day-cell .day-icon { font-size: 3vw; }
+            .day-cell .temps { font-size: 2vw; gap: 1vw; }
+            .day-cell .desc { font-size: 1.8vw; }
+            .header-row .day-header { font-size: 1.8vw; }
+            .header-row .city-name-placeholder { font-size: 2vw; }
+            .city-row { padding: 0.4vw 1vw; border-radius: 1.2vw; gap: 0.4vw; }
+            .day-cell { padding: 0.2vw 0; border-radius: 0.8vw; }
+            .modal-box { padding: 4vw; border-radius: 4vw; }
+            .modal-box h2 { font-size: 4vw; }
+            .modal-box p { font-size: 2.6vw; }
+            .modal-box input[type="text"] { padding: 2vw 2.4vw; font-size: 2.6vw; }
+            .modal-actions button { padding: 2vw 0; font-size: 2.6vw; }
+            .app-container { border-radius: 0; }
+            .modal-overlay { border-radius: 0; }
+        }
+        @media (max-width: 420px) {
+            .city-name { flex: 0 0 44px; font-size: 10px; }
+            .day-cell .day-icon { font-size: 14px; }
+            .day-cell .temps { font-size: 9px; }
+            .day-cell .desc { font-size: 8px; }
+            .header-row .day-header { font-size: 8px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+
+    <div class="bg-orb bg-orb--1"></div>
+    <div class="bg-orb bg-orb--2"></div>
+
+    <div class="content">
+
+        <header class="header">
+            <div class="header-left">
+                <h1>安徽各市未来一周天气预报</h1>
+                <span class="badge">16 地市</span>
+            </div>
+            <div class="header-right">
+                <button class="header-btn" id="settingsBtn">⚙️</button>
+                <button class="header-btn" id="refreshBtn">🔄</button>
+            </div>
+        </header>
+
+        <div class="status-bar">
+            <span class="update-time" id="updateTime">加载中...</span>
+            <span class="city-count" id="cityCount">0 / 16</span>
+        </div>
+
+        <!-- 免责声明 -->
+        <div class="disclaimer">
+            本预报数据来源于 Open‑Meteo 公开气象服务，仅供参考，请以当地实时天气预报为准。
+        </div>
+
+        <div class="city-grid" id="cityGrid">
+            <div class="loading-spinner">
+                <div class="spinner"></div>
+                <span>加载全省天气 ...</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 设置弹窗 (不再使用，仅保留UI) -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-box">
+            <h2>⚙️ 设置</h2>
+            <p>使用 Open‑Meteo 免费 API，无需 Key。</p>
+            <label for="apiKeyInput">API Key（已废弃）</label>
+            <input type="text" id="apiKeyInput" placeholder="无需填写" disabled />
+            <div class="modal-actions">
+                <button class="btn-secondary" id="settingsCancel">关闭</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // ================================================================
+    //  安徽省 16 个地级市
+    // ================================================================
+    const ANHUI_CITIES = [
+        '合肥', '芜湖', '蚌埠', '淮南',
+        '马鞍山', '淮北', '铜陵', '安庆',
+        '黄山', '滁州', '阜阳', '宿州',
+        '六安', '亳州', '池州', '宣城'
+    ];
+
+    // ================================================================
+    //  状态
+    // ================================================================
+    const STORAGE_KEY = 'ah_weather_openmeteo';
+    let state = {
+        weatherData: {},
+        isLoading: false,
+        error: null,
+        lastUpdate: null,
+    };
+
+    // ================================================================
+    //  DOM
+    // ================================================================
+    const $ = id => document.getElementById(id);
+    const dom = {
+        cityGrid: $('cityGrid'),
+        updateTime: $('updateTime'),
+        cityCount: $('cityCount'),
+        settingsBtn: $('settingsBtn'),
+        settingsModal: $('settingsModal'),
+        apiKeyInput: $('apiKeyInput'),
+        settingsCancel: $('settingsCancel'),
+        refreshBtn: $('refreshBtn'),
+    };
+
+    // ================================================================
+    //  工具
+    // ================================================================
+    function getWeekday(dateStr) {
+        const d = new Date(dateStr);
+        return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+    }
+
+    function formatTime(ts) {
+        const d = new Date(ts);
+        return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    // Open-Meteo weather code → emoji + 中文描述
+    function getWeatherInfo(code) {
+        const map = {
+            0: { emoji: '☀️', desc: '晴' },
+            1: { emoji: '🌤️', desc: '少云' },
+            2: { emoji: '⛅', desc: '多云' },
+            3: { emoji: '☁️', desc: '阴' },
+            45: { emoji: '🌫️', desc: '雾' },
+            48: { emoji: '🌫️', desc: '雾' },
+            51: { emoji: '🌧️', desc: '小雨' },
+            53: { emoji: '🌧️', desc: '中雨' },
+            55: { emoji: '🌧️', desc: '大雨' },
+            56: { emoji: '🌧️', desc: '冻雨' },
+            57: { emoji: '🌧️', desc: '冻雨' },
+            61: { emoji: '🌧️', desc: '小雨' },
+            63: { emoji: '🌧️', desc: '中雨' },
+            65: { emoji: '🌧️', desc: '大雨' },
+            66: { emoji: '🌧️', desc: '冻雨' },
+            67: { emoji: '🌧️', desc: '冻雨' },
+            71: { emoji: '❄️', desc: '小雪' },
+            73: { emoji: '❄️', desc: '中雪' },
+            75: { emoji: '❄️', desc: '大雪' },
+            77: { emoji: '❄️', desc: '雪粒' },
+            80: { emoji: '🌧️', desc: '阵雨' },
+            81: { emoji: '🌧️', desc: '阵雨' },
+            82: { emoji: '🌧️', desc: '强阵雨' },
+            85: { emoji: '❄️', desc: '阵雪' },
+            86: { emoji: '❄️', desc: '阵雪' },
+            95: { emoji: '⛈️', desc: '雷暴' },
+            96: { emoji: '⛈️', desc: '雷暴' },
+            99: { emoji: '⛈️', desc: '强雷暴' },
+        };
+        const info = map[code] || { emoji: '🌥️', desc: '未知' };
+        return info;
+    }
+
+    // ================================================================
+    //  存储
+    // ================================================================
+    function loadCache() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const cfg = JSON.parse(raw);
+                if (cfg.data && cfg.timestamp && (Date.now() - cfg.timestamp < 30 * 60 * 1000)) {
+                    state.weatherData = cfg.data;
+                    state.lastUpdate = cfg.timestamp;
+                }
+            }
+        } catch (_) {}
+    }
+
+    function saveCache(data) {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                data: data || state.weatherData,
+                timestamp: Date.now(),
+            }));
+        } catch (_) {}
+    }
+
+    // ================================================================
+    //  渲染 (带表头)
+    // ================================================================
+    function renderAll() {
+        const grid = dom.cityGrid;
+        const data = state.weatherData;
+        const cities = ANHUI_CITIES;
+
+        if (state.isLoading && Object.keys(data).length === 0) {
+            grid.innerHTML = `
+                        <div class="loading-spinner">
+                            <div class="spinner"></div>
+                            <span>加载全省天气 ...</span>
+                        </div>
+                    `;
+            return;
+        }
+
+        if (state.error && Object.keys(data).length === 0) {
+            grid.innerHTML = `
+                        <div class="error-msg">
+                            ❌ ${state.error}
+                            <br><button onclick="fetchAllWeather()">重新加载</button>
+                        </div>
+                    `;
+            return;
+        }
+
+        // 先确定要显示的日期列表（取第一个有数据的城市）
+        let sampleDays = null;
+        for (const city of cities) {
+            if (data[city] && data[city].length > 0) {
+                sampleDays = data[city];
+                break;
+            }
+        }
+        if (!sampleDays) {
+            grid.innerHTML = `<div class="error-msg">暂无数据，请刷新</div>`;
+            return;
+        }
+
+        const todayStr = new Date().toISOString().slice(0, 10);
+        let html = '';
+
+        // ---- 表头行 ----
+        html += `<div class="header-row">
+                    <div class="city-name-placeholder">日期</div>
+                    <div class="days-row">`;
+        sampleDays.forEach(day => {
+            const isToday = day.fxDate === todayStr;
+            const wd = getWeekday(day.fxDate);
+            const dateDisplay = `${wd} ${day.fxDate.slice(5)}`; // 如 "周一 07-24"
+            html += `<div class="day-header ${isToday ? 'today-header' : ''}">${dateDisplay}</div>`;
+        });
+        html += `</div></div>`;
+
+        // ---- 城市行 ----
+        cities.forEach(city => {
+            const daily = data[city];
+            if (daily && daily.length > 0) {
+                let daysHtml = '';
+                daily.forEach((day, idx) => {
+                    const isToday = day.fxDate === todayStr;
+                    const weather = getWeatherInfo(parseInt(day.iconDay) || 0);
+                    daysHtml += `
+                                <div class="day-cell ${isToday ? 'today' : ''}">
+                                    <div class="day-icon">${weather.emoji}</div>
+                                    <div class="temps">
+                                        <span>${day.tempMax}</span>
+                                        <span class="low">${day.tempMin}</span>
+                                    </div>
+                                    <div class="desc">${weather.desc}</div>
+                                </div>
+                            `;
+                });
+                html += `
+                            <div class="city-row">
+                                <div class="city-name">${city}</div>
+                                <div class="days-row">${daysHtml}</div>
+                            </div>
+                        `;
+            } else {
+                // 无数据占位
+                html += `
+                            <div class="city-row" style="opacity:0.3;">
+                                <div class="city-name">${city}</div>
+                                <div class="days-row" style="justify-content:center;color:rgba(255,255,255,0.1);font-size:11px;">
+                                    ⏳ 暂无数据
+                                </div>
+                            </div>
+                        `;
+            }
+        });
+
+        grid.innerHTML = html;
+        const loadedCount = cities.filter(c => data[c] && data[c].length > 0).length;
+        dom.cityCount.textContent = `${loadedCount} / ${cities.length}`;
+        dom.updateTime.textContent = state.lastUpdate ? `更新于 ${formatTime(state.lastUpdate)}` : '未更新';
+    }
+
+    // ================================================================
+    //  获取数据 (Open-Meteo)
+    // ================================================================
+    async function fetchAllWeather() {
+        if (state.isLoading) return;
+        state.isLoading = true;
+        state.error = null;
+        renderAll();
+
+        const cityCoords = {
+            '合肥': [117.2272, 31.8206],
+            '芜湖': [118.3765, 31.3263],
+            '蚌埠': [117.3897, 32.9165],
+            '淮南': [117.0183, 32.6446],
+            '马鞍山': [118.5079, 31.6704],
+            '淮北': [116.7978, 33.9717],
+            '铜陵': [117.8166, 30.9454],
+            '安庆': [117.0435, 30.5429],
+            '黄山': [118.3375, 29.7148],
+            '滁州': [118.3171, 32.3015],
+            '阜阳': [115.8197, 32.9012],
+            '宿州': [116.9883, 33.6392],
+            '六安': [116.5077, 31.7357],
+            '亳州': [115.7799, 33.8444],
+            '池州': [117.4894, 30.6648],
+            '宣城': [118.7585, 30.9402],
+        };
+
+        const results = {};
+        const promises = ANHUI_CITIES.map(async (city) => {
+            const coords = cityCoords[city];
+            if (!coords) { results[city] = null; return; }
+            const [lon, lat] = coords;
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=Asia/Shanghai&forecast_days=7`;
+                const resp = await fetch(url);
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const json = await resp.json();
+                const daily = json.daily;
+                if (daily && daily.time) {
+                    const days = daily.time.map((t, idx) => ({
+                        fxDate: t,
+                        tempMax: Math.round(daily.temperature_2m_max[idx]),
+                        tempMin: Math.round(daily.temperature_2m_min[idx]),
+                        iconDay: String(daily.weathercode[idx] || 0),
+                    }));
+                    results[city] = days;
+                } else {
+                    results[city] = null;
+                }
+            } catch (err) {
+                console.warn(`[${city}] Open-Meteo 失败:`, err.message);
+                results[city] = state.weatherData[city] || null;
+            }
+        });
+
+        await Promise.allSettled(promises);
+        state.weatherData = results;
+        state.lastUpdate = Date.now();
+        state.isLoading = false;
+
+        const hasData = Object.values(results).some(v => v && v.length > 0);
+        state.error = hasData ? null : '所有城市加载失败，请检查网络。';
+        saveCache(results);
+        renderAll();
+    }
+
+    // ================================================================
+    //  事件绑定
+    // ================================================================
+    function initEvents() {
+        dom.settingsBtn.addEventListener('click', () => {
+            dom.settingsModal.classList.add('active');
+        });
+        dom.settingsCancel.addEventListener('click', () => {
+            dom.settingsModal.classList.remove('active');
+        });
+        dom.settingsModal.addEventListener('click', (e) => {
+            if (e.target === dom.settingsModal) dom.settingsModal.classList.remove('active');
+        });
+
+        dom.refreshBtn.addEventListener('click', () => {
+            if (state.isLoading) return;
+            state.weatherData = {};
+            fetchAllWeather();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') dom.settingsModal.classList.remove('active');
+        });
+    }
+
+    // ================================================================
+    //  启动
+    // ================================================================
+    function init() {
+        loadCache();
+        if (Object.keys(state.weatherData).length > 0) {
+            renderAll();
+            fetchAllWeather();
+        } else {
+            fetchAllWeather();
+        }
+
+        initEvents();
+
+        setInterval(() => {
+            fetchAllWeather();
+        }, 30 * 60 * 1000);
+
+        console.log('🌤️ 安徽各市未来一周天气预报 (Open-Meteo) 已启动');
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
